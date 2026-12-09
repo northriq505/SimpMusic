@@ -1,0 +1,140 @@
+name: Build debloat APK (FOSS, northriq)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'debloat-lite'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+
+      # The debloat-lite branch was pushed as a snapshot that cannot carry
+      # deletions, so remove the debloated files here before building.
+      - name: Remove debloated files (widgets, QS tile, alt icons, extra locales)
+        run: |
+          rm -f \
+            androidApp/src/main/java/com/maxrave/simpmusic/service/RecognitionTileService.kt \
+            androidApp/src/main/java/com/maxrave/simpmusic/ui/widget/ListeningInsightsWidget.kt \
+            androidApp/src/main/java/com/maxrave/simpmusic/ui/widget/ListeningInsightsWidgetReceiver.kt \
+            androidApp/src/main/java/com/maxrave/simpmusic/ui/widget/PlaylistsWidget.kt \
+            androidApp/src/main/java/com/maxrave/simpmusic/ui/widget/PlaylistsWidgetReceiver.kt \
+            androidApp/src/main/java/com/maxrave/simpmusic/ui/widget/TurntableWidget.kt \
+            androidApp/src/main/java/com/maxrave/simpmusic/ui/widget/TurntableWidgetReceiver.kt \
+            androidApp/src/main/res/drawable/ic_launcher_pixel_foreground.xml \
+            androidApp/src/main/res/mipmap-anydpi-v26/ic_launcher_minimalism_dark.xml \
+            androidApp/src/main/res/mipmap-anydpi-v26/ic_launcher_minimalism_light.xml \
+            androidApp/src/main/res/mipmap-anydpi-v26/ic_launcher_old_school.xml \
+            androidApp/src/main/res/mipmap-anydpi-v26/ic_launcher_pixel.xml \
+            androidApp/src/main/res/mipmap-hdpi/ic_launcher_minimalism_dark_foreground.webp \
+            androidApp/src/main/res/mipmap-hdpi/ic_launcher_minimalism_light_foreground.webp \
+            androidApp/src/main/res/mipmap-hdpi/ic_launcher_old_school_foreground.webp \
+            androidApp/src/main/res/mipmap-mdpi/ic_launcher_minimalism_dark_foreground.webp \
+            androidApp/src/main/res/mipmap-mdpi/ic_launcher_minimalism_light_foreground.webp \
+            androidApp/src/main/res/mipmap-mdpi/ic_launcher_old_school_foreground.webp \
+            androidApp/src/main/res/mipmap-xhdpi/ic_launcher_minimalism_dark_foreground.webp \
+            androidApp/src/main/res/mipmap-xhdpi/ic_launcher_minimalism_light_foreground.webp \
+            androidApp/src/main/res/mipmap-xhdpi/ic_launcher_old_school_foreground.webp \
+            androidApp/src/main/res/mipmap-xxhdpi/ic_launcher_minimalism_dark_foreground.webp \
+            androidApp/src/main/res/mipmap-xxhdpi/ic_launcher_minimalism_light_foreground.webp \
+            androidApp/src/main/res/mipmap-xxhdpi/ic_launcher_old_school_foreground.webp \
+            androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_minimalism_dark_foreground.webp \
+            androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_minimalism_light_foreground.webp \
+            androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_old_school_foreground.webp \
+            androidApp/src/main/res/xml/automotive_app_desc.xml \
+            androidApp/src/main/res/xml/insights_widget_info.xml \
+            androidApp/src/main/res/xml/playlists_widget_info.xml \
+            androidApp/src/main/res/xml/turntable_widget_info.xml \
+            composeApp/src/commonMain/composeResources/values-ar/strings.xml \
+            composeApp/src/commonMain/composeResources/values-az/strings.xml \
+            composeApp/src/commonMain/composeResources/values-bg/strings.xml \
+            composeApp/src/commonMain/composeResources/values-ca/strings.xml \
+            composeApp/src/commonMain/composeResources/values-de/strings.xml \
+            composeApp/src/commonMain/composeResources/values-es/strings.xml \
+            composeApp/src/commonMain/composeResources/values-fa/strings.xml \
+            composeApp/src/commonMain/composeResources/values-fi/strings.xml \
+            composeApp/src/commonMain/composeResources/values-fr/strings.xml \
+            composeApp/src/commonMain/composeResources/values-he/strings.xml \
+            composeApp/src/commonMain/composeResources/values-hi/strings.xml \
+            composeApp/src/commonMain/composeResources/values-hr/strings.xml \
+            composeApp/src/commonMain/composeResources/values-it/strings.xml \
+            composeApp/src/commonMain/composeResources/values-iw/strings.xml \
+            composeApp/src/commonMain/composeResources/values-ja/strings.xml \
+            composeApp/src/commonMain/composeResources/values-ko/strings.xml \
+            composeApp/src/commonMain/composeResources/values-nl/strings.xml \
+            composeApp/src/commonMain/composeResources/values-pl/strings.xml \
+            composeApp/src/commonMain/composeResources/values-pt/strings.xml \
+            composeApp/src/commonMain/composeResources/values-ru/strings.xml \
+            composeApp/src/commonMain/composeResources/values-sv/strings.xml \
+            composeApp/src/commonMain/composeResources/values-th/strings.xml \
+            composeApp/src/commonMain/composeResources/values-tr/strings.xml \
+            composeApp/src/commonMain/composeResources/values-uk/strings.xml \
+            composeApp/src/commonMain/composeResources/values-vi/strings.xml \
+            composeApp/src/commonMain/composeResources/values-zh-rCN/strings.xml \
+            composeApp/src/commonMain/composeResources/values-zh-rTW/strings.xml
+
+      - name: Apply core submodule debloat patch
+        run: git -C core apply ../patches/core-debloat.patch
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: "microsoft"
+          cache: 'gradle'
+
+      - name: Install Android SDK platform 37.2 + build-tools 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0"
+
+      # FOSS build: isFullBuild=false is committed in gradle.properties.
+      # No Sentry / Cast / Last.fm secrets are used.
+      - name: Generate aboutLibraries.json
+        run: ./gradlew exportLibraryDefinitions
+
+      - name: Build release APKs (arm64-v8a + armeabi-v7a)
+        run: ./gradlew :androidApp:assembleRelease
+
+      # Sign with a throwaway CI-generated keystore so the APKs are installable.
+      # NOTE: each CI run generates a NEW key, so a later build will NOT
+      # update-install over an earlier one (uninstall first, data is lost).
+      # For updateable builds, add a persistent signing keystore as a secret.
+      - name: Sign APKs with CI-generated keystore
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)
+          echo "build-tools: $BT"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/ci.keystore" \
+            -alias ci -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass ci-password -keypass ci-password \
+            -dname "CN=SimpMusic Debloat CI, O=northriq, C=ID"
+          mkdir -p signed
+          for apk in androidApp/build/outputs/apk/release/*-unsigned.apk; do
+            base=$(basename "$apk" -unsigned.apk)
+            "$BT/zipalign" -f -p 4 "$apk" "signed/${base}-aligned.apk"
+            "$BT/apksigner" sign \
+              --ks "$RUNNER_TEMP/ci.keystore" \
+              --ks-key-alias ci \
+              --ks-pass pass:ci-password \
+              --key-pass pass:ci-password \
+              --out "signed/${base}-signed.apk" \
+              "signed/${base}-aligned.apk"
+            rm "signed/${base}-aligned.apk"
+            "$BT/apksigner" verify --verbose "signed/${base}-signed.apk"
+            "$BT/aapt" dump badging "signed/${base}-signed.apk" | head -n 3
+          done
+          ls -lh signed/
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: simpmusic-debloat-apks
+          path: signed/*-signed.apk
+          if-no-files-found: error
