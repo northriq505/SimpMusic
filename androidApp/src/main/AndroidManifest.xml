@@ -16,27 +16,6 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
-    <uses-permission android:name="androidx.car.app.MEDIA_TEMPLATES" />
-    <!-- Login sync: scanning the QR shown by SimpMusic Desktop. -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Login sync reaches the computer by its LAN address. Only enforced for apps targeting
-         Android 17 (API 37) and up, where it is a runtime permission; LoginSync.android.kt asks
-         for it then. Declared now so a targetSdk bump cannot make the connection silently time out. -->
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- Song recognition in Search: a few seconds of microphone audio, fingerprinted for Shazam. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-    <uses-feature
-        android:name="android.hardware.type.automotive"
-        android:required="false" />
-    <!-- Requesting CAMERA implies a required camera, which would hide the app from TVs and cars. -->
-    <uses-feature
-        android:name="android.hardware.camera"
-        android:required="false" />
-    <!-- Likewise RECORD_AUDIO implies a required microphone. -->
-    <uses-feature
-        android:name="android.hardware.microphone"
-        android:required="false" />
     <uses-feature
         android:name="android.hardware.wifi"
         android:required="false" />
@@ -46,9 +25,6 @@
     <uses-feature
         android:name="android.hardware.screen.landscape"
         android:required="false" />
-    <uses-feature
-        android:name="android.software.car.templates_host.media"
-        android:required="false" />
 
     <queries>
         <intent>
@@ -56,7 +32,7 @@
         </intent>
     </queries>
     <queries>
-        <package android:name="com.maxrave.simpmusic" />
+        <package android:name="com.northriq.simpmusic" />
     </queries>
     <queries>
         <intent>
@@ -85,7 +61,7 @@
             android:name=".MainActivity"
             android:configChanges="keyboardHidden|screenSize|screenLayout|smallestScreenSize"
             android:exported="true"
-            android:supportsPictureInPicture="true"
+            android:supportsPictureInPicture="false"
             android:enableOnBackInvokedCallback="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.SimpMusic"
@@ -97,14 +73,6 @@
 
                 <!-- No LAUNCHER here: the launcher entry is whichever AppIcon alias below is enabled. -->
                 <category android:name="android.intent.category.APP_MUSIC" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-
-            <!-- Car App Library: host asks to surface the media playback screen
-                 (minimized control panel tap, system media surfaces) -->
-            <intent-filter>
-                <action android:name="androidx.car.app.media.action.SHOW_MEDIA_PLAYBACK" />
-
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
@@ -181,19 +149,6 @@
                 <data android:scheme="simpmusic" />
             </intent-filter>
 
-            <!-- Last.fm auth callback. The scheme is fixed by the callback URL registered on the
-                 Last.fm API account, so it is not "simpmusic". -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="lastfm-auth"
-                    android:scheme="wordbyword" />
-            </intent-filter>
-
             <!-- Share filter -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -223,66 +178,6 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity-alias>
-        <activity-alias
-            android:name=".AppIconOldSchool"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_old_school"
-            android:roundIcon="@mipmap/ic_launcher_old_school"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".AppIconMinimalismLight"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_minimalism_light"
-            android:roundIcon="@mipmap/ic_launcher_minimalism_light"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".AppIconMinimalismDark"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_minimalism_dark"
-            android:roundIcon="@mipmap/ic_launcher_minimalism_dark"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".AppIconPixel"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_pixel"
-            android:roundIcon="@mipmap/ic_launcher_pixel"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-        </activity-alias>
 
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -303,10 +198,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
-
-        <meta-data
-            android:name="androidx.car.app.TintableAttributionIcon"
-            android:resource="@drawable/monochrome" />
 
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
@@ -348,75 +239,10 @@
             </intent-filter>
         </receiver>
 
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-
-        <meta-data
-            android:name="androidx.car.app.minCarApiLevel"
-            android:value="8" />
-
-        <service
-            android:name="com.maxrave.media3.carapp.SimpMusicCarAppService"
-            android:exported="true"
-            tools:ignore="ExportedService">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <action android:name="androidx.car.app.media.action.SHOW_MEDIA_PLAYBACK" />
-                <category android:name="androidx.car.app.category.MEDIA" />
-            </intent-filter>
-        </service>
-
 
         <meta-data
             android:name="io.sentry.auto-init"
             android:value="false" />
-
-        <!-- Quick Settings tile: a shortcut to the song recognition sheet (simpmusic://recognize). -->
-        <service
-            android:name=".service.RecognitionTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_graphic_eq_24"
-            android:label="@string/qs_tile_recognize_song"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-
-        <receiver android:name=".ui.widget.TurntableWidgetReceiver"
-            android:label="@string/widget_turntable_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/turntable_widget_info" />
-        </receiver>
-
-        <receiver android:name=".ui.widget.PlaylistsWidgetReceiver"
-            android:label="@string/widget_playlists_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/playlists_widget_info" />
-        </receiver>
-
-        <receiver android:name=".ui.widget.ListeningInsightsWidgetReceiver"
-            android:label="@string/widget_insights_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/insights_widget_info" />
-        </receiver>
     </application>
 
 </manifest>

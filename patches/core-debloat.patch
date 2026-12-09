@@ -1,0 +1,1352 @@
+diff --git a/common/src/commonMain/kotlin/com/maxrave/common/Config.kt b/common/src/commonMain/kotlin/com/maxrave/common/Config.kt
+index e52f961..a3ba763 100644
+--- a/common/src/commonMain/kotlin/com/maxrave/common/Config.kt
++++ b/common/src/commonMain/kotlin/com/maxrave/common/Config.kt
+@@ -16,6 +16,8 @@ object Config {
+     val OFFICIAL_PACKAGE_NAMES =
+         setOf(
+             "com.maxrave.simpmusic",
++            "com.northriq.simpmusic",
++            "com.northriq.simpmusic.dev",
+             "com.maxrave.simpmusic.dev",
+             "com.spotify.music",
+         )
+diff --git a/data/src/commonMain/kotlin/com/maxrave/data/dataStore/DataStoreManagerImpl.kt b/data/src/commonMain/kotlin/com/maxrave/data/dataStore/DataStoreManagerImpl.kt
+index b379e1a..4db71eb 100644
+--- a/data/src/commonMain/kotlin/com/maxrave/data/dataStore/DataStoreManagerImpl.kt
++++ b/data/src/commonMain/kotlin/com/maxrave/data/dataStore/DataStoreManagerImpl.kt
+@@ -166,7 +166,7 @@ internal class DataStoreManagerImpl(
+ 
+     override val videoDownloadQuality: Flow<String> =
+         settingsDataStore.data.map { preferences ->
+-            preferences[VIDEO_DOWNLOAD_QUALITY] ?: "720p"
++            preferences[VIDEO_DOWNLOAD_QUALITY] ?: "360p"
+         }
+ 
+     override suspend fun setVideoDownloadQuality(quality: String) {
+@@ -517,7 +517,7 @@ internal class DataStoreManagerImpl(
+ 
+     override val maxSongCacheSize =
+         settingsDataStore.data.map { preferences ->
+-            preferences[MAX_SONG_CACHE_SIZE] ?: -1
++            preferences[MAX_SONG_CACHE_SIZE] ?: 250
+         }
+ 
+     override suspend fun setMaxSongCacheSize(size: Int) {
+@@ -588,7 +588,7 @@ internal class DataStoreManagerImpl(
+ 
+     override val videoQuality =
+         settingsDataStore.data.map { preferences ->
+-            preferences[VIDEO_QUALITY] ?: "720p"
++            preferences[VIDEO_QUALITY] ?: "360p"
+         }
+ 
+     override suspend fun setVideoQuality(quality: String) {
+@@ -1807,7 +1807,7 @@ internal class DataStoreManagerImpl(
+ 
+     override val lastfmScrobbleEnabled: Flow<String> =
+         settingsDataStore.data.map { preferences ->
+-            preferences[LASTFM_SCROBBLE_ENABLED] ?: TRUE
++            preferences[LASTFM_SCROBBLE_ENABLED] ?: FALSE
+         }
+ 
+     override suspend fun setLastfmScrobbleEnabled(enabled: Boolean) {
+@@ -1844,7 +1844,7 @@ internal class DataStoreManagerImpl(
+ 
+     override val listenBrainzScrobbleEnabled: Flow<String> =
+         settingsDataStore.data.map { preferences ->
+-            preferences[LISTENBRAINZ_SCROBBLE_ENABLED] ?: TRUE
++            preferences[LISTENBRAINZ_SCROBBLE_ENABLED] ?: FALSE
+         }
+ 
+     override suspend fun setListenBrainzScrobbleEnabled(enabled: Boolean) {
+@@ -1870,7 +1870,7 @@ internal class DataStoreManagerImpl(
+ 
+     override val blogNotificationEnabled: Flow<String> =
+         settingsDataStore.data.map { preferences ->
+-            preferences[BLOG_NOTIFICATION_ENABLED] ?: TRUE
++            preferences[BLOG_NOTIFICATION_ENABLED] ?: FALSE
+         }
+ 
+     override suspend fun setBlogNotificationEnabled(enabled: Boolean) {
+diff --git a/media/media3-ui/build.gradle.kts b/media/media3-ui/build.gradle.kts
+index 90e1b69..dcf0c92 100644
+--- a/media/media3-ui/build.gradle.kts
++++ b/media/media3-ui/build.gradle.kts
+@@ -72,13 +72,6 @@ dependencies {
+     implementation(libs.media3.exoplayer)
+     implementation(libs.media3.ui)
+     implementation(libs.media3.compose)
+-    implementation(libs.media3.session)
+-    implementation(libs.media3.exoplayer.dash)
+-    implementation(libs.media3.exoplayer.hls)
+-    implementation(libs.media3.exoplayer.rtsp)
+-    implementation(libs.media3.exoplayer.smoothstreaming)
+-    implementation(libs.media3.exoplayer.workmanager)
+-    implementation(libs.media3.datasource.okhttp)
+     implementation(libs.okhttp3.logging.interceptor)
+     implementation(libs.coroutines.guava)
+ }
+\ No newline at end of file
+diff --git a/media/media3/build.gradle.kts b/media/media3/build.gradle.kts
+index 129eaf2..e51ebeb 100644
+--- a/media/media3/build.gradle.kts
++++ b/media/media3/build.gradle.kts
+@@ -67,18 +67,12 @@ dependencies {
+     // Media3
+     implementation(libs.media3.exoplayer)
+     api(libs.media3.session)
+-    implementation(libs.media3.exoplayer.dash)
+     implementation(libs.media3.exoplayer.hls)
+-    implementation(libs.media3.exoplayer.rtsp)
+-    implementation(libs.media3.exoplayer.smoothstreaming)
+-    implementation(libs.media3.exoplayer.workmanager)
+     implementation(libs.media3.datasource.okhttp)
+     implementation(libs.okhttp3.logging.interceptor)
+     implementation(libs.coroutines.guava)
+ 
+-    // Android Auto (Car App Library media templates)
+-    implementation(libs.car.app.core)
+-    implementation(libs.car.app.projected)
++    // Debloat: Android Auto removed
+     // registerMediaPlaybackToken only accepts MediaSessionCompat.Token; both car-app
+     // and media3-session ship androidx.media at runtime scope only
+     implementation(libs.androidx.media)
+diff --git a/media/media3/src/main/java/com/maxrave/media3/carapp/CarUiExt.kt b/media/media3/src/main/java/com/maxrave/media3/carapp/CarUiExt.kt
+deleted file mode 100644
+index 90723ff..0000000
+--- a/media/media3/src/main/java/com/maxrave/media3/carapp/CarUiExt.kt
++++ /dev/null
+@@ -1,153 +0,0 @@
+-package com.maxrave.media3.carapp
+-
+-import android.graphics.Bitmap
+-import android.graphics.Canvas
+-import android.graphics.Paint
+-import android.graphics.PorterDuff
+-import android.graphics.PorterDuffXfermode
+-import android.graphics.RectF
+-import android.text.SpannableString
+-import android.text.Spanned
+-import androidx.car.app.CarContext
+-import androidx.car.app.constraints.ConstraintManager
+-import androidx.car.app.model.CarIcon
+-import androidx.car.app.model.CarIconSpan
+-import androidx.car.app.model.Row
+-import androidx.core.content.ContextCompat
+-import androidx.core.graphics.drawable.IconCompat
+-import androidx.media3.common.MediaItem
+-import androidx.media3.common.util.UnstableApi
+-import androidx.media3.session.MediaBrowser
+-import com.google.common.util.concurrent.ListenableFuture
+-import com.maxrave.logger.Logger
+-import com.maxrave.media3.R
+-import com.maxrave.media3.utils.CoilBitmapLoader
+-import kotlinx.coroutines.CancellationException
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.guava.await
+-import kotlinx.coroutines.launch
+-
+-private const val DEFAULT_LIST_LIMIT = 100
+-private const val ARTWORK_CORNER_RADIUS_FRACTION = 0.1f
+-
+-/** Hosts offer no rounded-corner image API (only square/circle), so the corners are baked in. */
+-private fun Bitmap.withRoundedCorners(): Bitmap {
+-    val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+-    val canvas = Canvas(output)
+-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+-    val radius = minOf(width, height) * ARTWORK_CORNER_RADIUS_FRACTION
+-    canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, paint)
+-    paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+-    canvas.drawBitmap(this, 0f, 0f, paint)
+-    return output
+-}
+-
+-/** Host row budget for list templates, with a sane fallback. */
+-internal fun CarContext.listContentLimit(): Int =
+-    runCatching {
+-        getCarService(ConstraintManager::class.java)
+-            .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
+-    }.getOrDefault(DEFAULT_LIST_LIMIT)
+-
+-/**
+- * Secondary-text line with a static equalizer glyph in front of [suffix],
+- * marking the currently playing row. Static by design: animating it requires
+- * re-sending the whole template every frame (~420KB of binder traffic per
+- * tick), which floods the host and starves its input handling.
+- */
+-internal fun CarContext.nowPlayingText(suffix: String): CharSequence =
+-    SpannableString(if (suffix.isBlank()) " " else "  $suffix").apply {
+-        setSpan(
+-            CarIconSpan.create(
+-                CarIcon
+-                    .Builder(IconCompat.createWithResource(this@nowPlayingText, R.drawable.ic_car_now_playing))
+-                    .build(),
+-                CarIconSpan.ALIGN_CENTER,
+-            ),
+-            0,
+-            1,
+-            Spanned.SPAN_INCLUSIVE_EXCLUSIVE,
+-        )
+-    }
+-
+-/**
+- * Shared browse/search row: artwork as the start image, equalizer marker on
+- * the playing row, chevron for browsable nodes.
+- */
+-internal fun CarContext.mediaRow(
+-    item: MediaItem,
+-    artwork: CarIcon?,
+-    isPlaying: Boolean,
+-    onClick: () -> Unit,
+-): Row {
+-    val metadata = item.mediaMetadata
+-    val title = metadata.title?.toString()?.takeIf { it.isNotBlank() } ?: item.mediaId
+-    return Row
+-        .Builder()
+-        .setTitle(title)
+-        .apply {
+-            val subtitle = metadata.subtitle?.toString().orEmpty()
+-            if (isPlaying) {
+-                addText(nowPlayingText(subtitle))
+-            } else if (subtitle.isNotBlank()) {
+-                addText(subtitle)
+-            }
+-            artwork?.let { setImage(it) }
+-            setBrowsable(metadata.isBrowsable == true)
+-        }.setOnClickListener { onClick() }
+-        .build()
+-}
+-
+-/**
+- * Fire-and-forget play through the session's browser. Runs on the future's
+- * executor, not a screen scope: navigating right after pops the screen and
+- * would cancel a coroutine before the command is sent. Only the item is sent:
+- * the session callback loads and starts the queue itself, and when it refuses
+- * the item (an explicit song with explicit content off, a song it cannot find)
+- * a prepare and play sent after it would resume the previous song instead.
+- */
+-@UnstableApi
+-internal fun playViaBrowser(
+-    carContext: CarContext,
+-    browserFuture: ListenableFuture<MediaBrowser>,
+-    item: MediaItem,
+-    tag: String,
+-) {
+-    browserFuture.addListener({
+-        runCatching {
+-            val browser = browserFuture.get()
+-            browser.setMediaItem(item)
+-        }.onFailure {
+-            Logger.e(tag, "playItem(${item.mediaId}) failed: ${it.message}")
+-        }
+-    }, ContextCompat.getMainExecutor(carContext))
+-}
+-
+-/** Loads row artwork into [artwork], invalidating via [onLoaded] per image. */
+-@UnstableApi
+-internal fun loadArtworkInto(
+-    scope: CoroutineScope,
+-    bitmapLoader: CoilBitmapLoader,
+-    items: List<MediaItem>,
+-    limit: Int,
+-    artwork: MutableMap<String, CarIcon>,
+-    tag: String,
+-    onLoaded: () -> Unit,
+-) {
+-    items.take(limit).forEach { item ->
+-        val uri = item.mediaMetadata.artworkUri ?: return@forEach
+-        if (artwork.containsKey(item.mediaId)) return@forEach
+-        scope.launch {
+-            try {
+-                val bitmap = bitmapLoader.loadBitmap(uri).await()
+-                artwork[item.mediaId] =
+-                    CarIcon.Builder(IconCompat.createWithBitmap(bitmap.withRoundedCorners())).build()
+-                onLoaded()
+-            } catch (e: CancellationException) {
+-                throw e
+-            } catch (e: Exception) {
+-                Logger.e(tag, "artwork(${item.mediaId}) failed: ${e.message}")
+-            }
+-        }
+-    }
+-}
+diff --git a/media/media3/src/main/java/com/maxrave/media3/carapp/LibraryTabCarScreen.kt b/media/media3/src/main/java/com/maxrave/media3/carapp/LibraryTabCarScreen.kt
+deleted file mode 100644
+index 3f5fa01..0000000
+--- a/media/media3/src/main/java/com/maxrave/media3/carapp/LibraryTabCarScreen.kt
++++ /dev/null
+@@ -1,361 +0,0 @@
+-package com.maxrave.media3.carapp
+-
+-import androidx.car.app.CarContext
+-import androidx.car.app.Screen
+-import androidx.car.app.model.Action
+-import androidx.car.app.model.CarColor
+-import androidx.car.app.model.CarIcon
+-import androidx.car.app.model.GridItem
+-import androidx.car.app.model.GridSection
+-import androidx.car.app.model.ItemList
+-import androidx.car.app.model.ListTemplate
+-import androidx.car.app.model.SectionedItemTemplate
+-import androidx.car.app.model.Tab
+-import androidx.car.app.model.TabContents
+-import androidx.car.app.model.TabTemplate
+-import androidx.car.app.model.Template
+-import androidx.core.graphics.drawable.IconCompat
+-import androidx.lifecycle.DefaultLifecycleObserver
+-import androidx.lifecycle.LifecycleOwner
+-import androidx.media3.common.MediaItem
+-import androidx.media3.common.util.UnstableApi
+-import androidx.media3.session.MediaBrowser
+-import com.google.common.util.concurrent.ListenableFuture
+-import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+-import com.maxrave.logger.Logger
+-import com.maxrave.media3.R
+-import com.maxrave.media3.service.callback.SimpleMediaSessionCallback
+-import com.maxrave.media3.utils.CoilBitmapLoader
+-import kotlinx.coroutines.CancellationException
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.SupervisorJob
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.delay
+-import kotlinx.coroutines.guava.await
+-import kotlinx.coroutines.launch
+-import org.koin.core.component.KoinComponent
+-import org.koin.core.component.inject
+-
+-/**
+- * Library root recreating the classic Android Auto tab bar (Home / Downloaded /
+- * Favorites / Playlists). The Home tab renders each classic shelf as a titled
+- * [GridSection] inside a [SectionedItemTemplate]; the other tabs stay as flat
+- * lists. All content comes from the same classic browse tree served through
+- * [SimpleMediaSessionCallback]; browsable items push [MediaListCarScreen].
+- */
+-@UnstableApi
+-internal class LibraryTabCarScreen(
+-    carContext: CarContext,
+-    private val browserProvider: () -> ListenableFuture<MediaBrowser>,
+-) : Screen(carContext),
+-    KoinComponent {
+-    private val handler: MediaPlayerHandler by inject()
+-    private val screenScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+-    private val bitmapLoader = CoilBitmapLoader(carContext, screenScope)
+-
+-    private var activeTabId: String = SimpleMediaSessionCallback.HOME
+-
+-    // List tabs — key absent = not requested yet; null value = loading; list = loaded
+-    private val tabChildren = mutableMapOf<String, List<MediaItem>?>()
+-
+-    // Home tab — shelf node paired with its children; null = not loaded yet
+-    private var homeShelves: List<Pair<MediaItem, List<MediaItem>>>? = null
+-    private var homeLoading = false
+-
+-    // This screen lives for the whole car session — a transient failure must
+-    // not leave a tab empty forever, so re-selecting a failed tab retries
+-    private val failedTabs = mutableSetOf<String>()
+-    private val artwork = mutableMapOf<String, CarIcon>()
+-    private var invalidatePending = false
+-
+-    init {
+-        lifecycle.addObserver(
+-            object : DefaultLifecycleObserver {
+-                override fun onDestroy(owner: LifecycleOwner) {
+-                    screenScope.cancel()
+-                }
+-            },
+-        )
+-        loadHomeShelves()
+-        screenScope.launch {
+-            handler.nowPlaying.collect { invalidate() }
+-        }
+-    }
+-
+-    /**
+-     * The Home grid can carry ~100 artworks; refreshing per image would flood
+-     * the host with full-template payloads, so arrivals coalesce into one
+-     * invalidate per batch window.
+-     */
+-    private fun requestInvalidate() {
+-        if (invalidatePending) return
+-        invalidatePending = true
+-        screenScope.launch {
+-            delay(ARTWORK_INVALIDATE_BATCH_MS)
+-            invalidatePending = false
+-            invalidate()
+-        }
+-    }
+-
+-    private fun loadHomeShelves() {
+-        if (homeShelves != null || homeLoading) return
+-        homeLoading = true
+-        screenScope.launch {
+-            val shelves =
+-                try {
+-                    val browser = browserProvider().await()
+-                    browser
+-                        .getChildren(SimpleMediaSessionCallback.HOME, 0, Int.MAX_VALUE, null)
+-                        .await()
+-                        .value
+-                        ?.toList()
+-                        .orEmpty()
+-                        .filter { it.mediaMetadata.isBrowsable == true }
+-                        .map { shelf ->
+-                            // Second level reads the callback's in-memory home cache — no extra network
+-                            val children =
+-                                browser
+-                                    .getChildren(shelf.mediaId, 0, Int.MAX_VALUE, null)
+-                                    .await()
+-                                    .value
+-                                    ?.toList()
+-                                    .orEmpty()
+-                            shelf to children.take(MAX_GRID_ITEMS_PER_SECTION)
+-                        }.filter { it.second.isNotEmpty() }
+-                } catch (e: CancellationException) {
+-                    throw e
+-                } catch (e: Exception) {
+-                    Logger.e(TAG, "loadHomeShelves failed: ${e.message}")
+-                    failedTabs.add(SimpleMediaSessionCallback.HOME)
+-                    emptyList()
+-                }
+-            homeShelves = shelves
+-            homeLoading = false
+-            invalidate()
+-            shelves.forEach { (_, items) ->
+-                loadArtworkInto(screenScope, bitmapLoader, items, MAX_GRID_ITEMS_PER_SECTION, artwork, TAG) {
+-                    requestInvalidate()
+-                }
+-            }
+-        }
+-    }
+-
+-    private fun loadTab(tabId: String) {
+-        if (tabChildren.containsKey(tabId)) return
+-        tabChildren[tabId] = null
+-        screenScope.launch {
+-            val items =
+-                try {
+-                    browserProvider()
+-                        .await()
+-                        // The library callback returns whole lists and media3 rejects
+-                        // results larger than the requested pageSize
+-                        .getChildren(tabId, 0, Int.MAX_VALUE, null)
+-                        .await()
+-                        .value
+-                        ?.toList()
+-                        ?: emptyList()
+-                } catch (e: CancellationException) {
+-                    throw e
+-                } catch (e: Exception) {
+-                    Logger.e(TAG, "getChildren($tabId) failed: ${e.message}")
+-                    failedTabs.add(tabId)
+-                    emptyList()
+-                }
+-            tabChildren[tabId] = items
+-            invalidate()
+-            loadArtworkInto(screenScope, bitmapLoader, items, carContext.listContentLimit(), artwork, TAG) {
+-                requestInvalidate()
+-            }
+-        }
+-    }
+-
+-    override fun onGetTemplate(): Template {
+-        val templateBuilder =
+-            TabTemplate
+-                .Builder(
+-                    object : TabTemplate.TabCallback {
+-                        override fun onTabSelected(tabContentId: String) {
+-                            if (failedTabs.remove(tabContentId)) {
+-                                tabChildren.remove(tabContentId)
+-                                if (tabContentId == SimpleMediaSessionCallback.HOME) {
+-                                    homeShelves = null
+-                                }
+-                            }
+-                            activeTabId = tabContentId
+-                            if (tabContentId == SimpleMediaSessionCallback.HOME) {
+-                                loadHomeShelves()
+-                            } else {
+-                                loadTab(tabContentId)
+-                            }
+-                            invalidate()
+-                        }
+-                    },
+-                ).setHeaderAction(Action.APP_ICON)
+-        TABS.forEach { tab ->
+-            templateBuilder.addTab(
+-                Tab
+-                    .Builder()
+-                    .setContentId(tab.contentId)
+-                    .setTitle(carContext.getString(tab.titleRes))
+-                    .setIcon(
+-                        CarIcon
+-                            .Builder(IconCompat.createWithResource(carContext, tab.iconRes))
+-                            .build(),
+-                    ).build(),
+-            )
+-        }
+-        val content =
+-            if (activeTabId == SimpleMediaSessionCallback.HOME) {
+-                buildHomeSections()
+-            } else {
+-                buildActiveTabList()
+-            }
+-        return templateBuilder
+-            .setTabContents(TabContents.Builder(content).build())
+-            .setActiveTabContentId(activeTabId)
+-            .build()
+-    }
+-
+-    /** Home: each classic shelf becomes a titled grid section. */
+-    private fun buildHomeSections(): Template {
+-        val shelves = homeShelves
+-        if (shelves == null) {
+-            return SectionedItemTemplate
+-                .Builder()
+-                .addAction(searchFab())
+-                .addAction(nowPlayingFab())
+-                .setLoading(true)
+-                .build()
+-        }
+-        if (shelves.isEmpty()) {
+-            // SectionedItemTemplate has no empty-state; fall back to a plain list message
+-            return ListTemplate
+-                .Builder()
+-                .addAction(searchFab())
+-                .addAction(nowPlayingFab())
+-                .setSingleList(ItemList.Builder().setNoItemsMessage("Nothing to show").build())
+-                .build()
+-        }
+-        val builder =
+-            SectionedItemTemplate
+-                .Builder()
+-                .addAction(searchFab())
+-                .addAction(nowPlayingFab())
+-        shelves.forEach { (shelf, items) ->
+-            val section =
+-                GridSection
+-                    .Builder()
+-                    // Spotify-sized tiles; anything smaller renders as a dense mosaic
+-                    .setItemSize(GridSection.ITEM_SIZE_EXTRA_LARGE)
+-                    .setTitle(shelf.mediaMetadata.title?.toString().orEmpty().ifBlank { " " })
+-            items.forEach { item -> section.addItem(buildGridItem(item)) }
+-            builder.addSection(section.build())
+-        }
+-        return builder.build()
+-    }
+-
+-    private fun buildGridItem(item: MediaItem): GridItem {
+-        val metadata = item.mediaMetadata
+-        val browsable = metadata.isBrowsable == true
+-        val title = metadata.title?.toString().orEmpty().ifBlank { item.mediaId }
+-        // GridItem requires an image at build time — placeholder until artwork lands
+-        val image =
+-            artwork[item.mediaId]
+-                ?: CarIcon
+-                    .Builder(IconCompat.createWithResource(carContext, R.drawable.baseline_album_24))
+-                    .build()
+-        return GridItem
+-            .Builder()
+-            .setTitle(title)
+-            .apply {
+-                (metadata.subtitle ?: metadata.artist)
+-                    ?.toString()
+-                    ?.takeIf { it.isNotBlank() }
+-                    ?.let { setText(it) }
+-            }.setImage(image, GridItem.IMAGE_TYPE_LARGE)
+-            .setOnClickListener {
+-                if (browsable) {
+-                    screenManager.push(MediaListCarScreen(carContext, browserProvider, item.mediaId, title))
+-                } else {
+-                    playViaBrowser(carContext, browserProvider(), item, TAG)
+-                    // This screen is the stack root, so the playback screen goes on top
+-                    screenManager.push(NowPlayingCarScreen(carContext))
+-                }
+-            }.build()
+-    }
+-
+-    private fun buildActiveTabList(): ListTemplate {
+-        val listBuilder =
+-            ListTemplate
+-                .Builder()
+-                .addAction(searchFab())
+-                .addAction(nowPlayingFab())
+-        val children = tabChildren[activeTabId] ?: return listBuilder.setLoading(true).build()
+-        val nowPlayingId = handler.nowPlaying.value?.mediaId
+-        val itemListBuilder = ItemList.Builder().setNoItemsMessage("Nothing to show")
+-        children.take(carContext.listContentLimit()).forEach { item ->
+-            val browsable = item.mediaMetadata.isBrowsable == true
+-            // Browse media ids are paths ("song/{videoId}"); nowPlaying uses the bare videoId
+-            val isPlaying = !browsable && item.mediaId.substringAfterLast('/') == nowPlayingId
+-            itemListBuilder.addItem(
+-                carContext.mediaRow(item, artwork[item.mediaId], isPlaying) {
+-                    if (browsable) {
+-                        val title = item.mediaMetadata.title?.toString().orEmpty().ifBlank { item.mediaId }
+-                        screenManager.push(MediaListCarScreen(carContext, browserProvider, item.mediaId, title))
+-                    } else {
+-                        playViaBrowser(carContext, browserProvider(), item, TAG)
+-                        // This screen is the stack root, so the playback screen goes on top
+-                        screenManager.push(NowPlayingCarScreen(carContext))
+-                    }
+-                },
+-            )
+-        }
+-        return listBuilder.setSingleList(itemListBuilder.build()).build()
+-    }
+-
+-    // List templates allow up to 2 floating actions: search on top of the
+-    // equalizer panel (MFT-1)
+-    private fun searchFab(): Action =
+-        Action
+-            .Builder()
+-            .setIcon(
+-                CarIcon
+-                    .Builder(IconCompat.createWithResource(carContext, R.drawable.ic_car_search))
+-                    .build(),
+-            )
+-            // FAB constraint: custom actions must declare a background color
+-            .setBackgroundColor(CarColor.PRIMARY)
+-            .setOnClickListener {
+-                screenManager.push(SearchCarScreen(carContext, browserProvider))
+-            }.build()
+-
+-    // Standard identity so the host draws the equalizer panel; navigating on
+-    // tap is the app's job via the listener
+-    private fun nowPlayingFab(): Action =
+-        Action
+-            .Builder(Action.MEDIA_PLAYBACK)
+-            .setOnClickListener {
+-                screenManager.push(NowPlayingCarScreen(carContext))
+-            }.build()
+-
+-    private data class LibraryTab(
+-        val contentId: String,
+-        val titleRes: Int,
+-        val iconRes: Int,
+-    )
+-
+-    private companion object {
+-        private const val TAG = "LibraryTabCarScreen"
+-        private const val MAX_GRID_ITEMS_PER_SECTION = 10
+-        private const val ARTWORK_INVALIDATE_BATCH_MS = 300L
+-        private val TABS =
+-            listOf(
+-                LibraryTab(SimpleMediaSessionCallback.HOME, R.string.home, R.drawable.home_android_auto),
+-                LibraryTab(SimpleMediaSessionCallback.DOWNLOADED, R.string.downloaded, R.drawable.baseline_downloaded),
+-                LibraryTab(SimpleMediaSessionCallback.FAVORITE, R.string.favorites, R.drawable.baseline_favorite_24),
+-                LibraryTab(SimpleMediaSessionCallback.PLAYLIST, R.string.playlists, R.drawable.baseline_playlist_add_24),
+-            )
+-    }
+-}
+diff --git a/media/media3/src/main/java/com/maxrave/media3/carapp/MediaListCarScreen.kt b/media/media3/src/main/java/com/maxrave/media3/carapp/MediaListCarScreen.kt
+deleted file mode 100644
+index 1c3c58d..0000000
+--- a/media/media3/src/main/java/com/maxrave/media3/carapp/MediaListCarScreen.kt
++++ /dev/null
+@@ -1,145 +0,0 @@
+-package com.maxrave.media3.carapp
+-
+-import androidx.car.app.CarContext
+-import androidx.car.app.Screen
+-import androidx.car.app.model.Action
+-import androidx.car.app.model.CarIcon
+-import androidx.car.app.model.Header
+-import androidx.car.app.model.ItemList
+-import androidx.car.app.model.ListTemplate
+-import androidx.car.app.model.Template
+-import androidx.lifecycle.DefaultLifecycleObserver
+-import androidx.lifecycle.LifecycleOwner
+-import androidx.media3.common.MediaItem
+-import androidx.media3.common.util.UnstableApi
+-import androidx.media3.session.MediaBrowser
+-import com.google.common.util.concurrent.ListenableFuture
+-import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+-import com.maxrave.logger.Logger
+-import com.maxrave.media3.utils.CoilBitmapLoader
+-import kotlinx.coroutines.CancellationException
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.SupervisorJob
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.guava.await
+-import kotlinx.coroutines.launch
+-import org.koin.core.component.KoinComponent
+-import org.koin.core.component.inject
+-
+-/**
+- * Generic browse screen recreating the classic Android Auto media tree on the
+- * templated surface: it renders the children of [parentId] served by
+- * [com.maxrave.media3.service.callback.SimpleMediaSessionCallback] through the
+- * session's MediaBrowser, so browse content and click-to-play behavior stay
+- * identical to the pre-template surface. Browsable children push another
+- * instance of this screen; playable ones hand the item back to the session
+- * and land on the playback screen.
+- */
+-@UnstableApi
+-internal class MediaListCarScreen(
+-    carContext: CarContext,
+-    private val browserProvider: () -> ListenableFuture<MediaBrowser>,
+-    private val parentId: String,
+-    private val screenTitle: String,
+-) : Screen(carContext),
+-    KoinComponent {
+-    private val handler: MediaPlayerHandler by inject()
+-    private val screenScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+-    private val bitmapLoader = CoilBitmapLoader(carContext, screenScope)
+-
+-    // null = still loading (template shows spinner); empty = loaded, nothing to show
+-    private var children: List<MediaItem>? = null
+-    private val artwork = mutableMapOf<String, CarIcon>()
+-
+-    init {
+-        lifecycle.addObserver(
+-            object : DefaultLifecycleObserver {
+-                override fun onDestroy(owner: LifecycleOwner) {
+-                    screenScope.cancel()
+-                }
+-            },
+-        )
+-        screenScope.launch {
+-            val items =
+-                try {
+-                    browserProvider()
+-                        .await()
+-                        // The library callback returns whole lists (e.g. 1000 songs) and
+-                        // media3 rejects results larger than the requested pageSize
+-                        .getChildren(parentId, 0, Int.MAX_VALUE, null)
+-                        .await()
+-                        .value
+-                        ?.toList()
+-                        ?: emptyList()
+-                } catch (e: CancellationException) {
+-                    throw e
+-                } catch (e: Exception) {
+-                    Logger.e(TAG, "getChildren($parentId) failed: ${e.message}")
+-                    emptyList()
+-                }
+-            children = items
+-            invalidate()
+-            loadArtworkInto(screenScope, bitmapLoader, items, carContext.listContentLimit(), artwork, TAG) {
+-                invalidate()
+-            }
+-        }
+-        screenScope.launch {
+-            handler.nowPlaying.collect { invalidate() }
+-        }
+-    }
+-
+-    override fun onGetTemplate(): Template {
+-        val loaded = children
+-        val templateBuilder =
+-            ListTemplate
+-                .Builder()
+-                // Standard identity so the host draws the equalizer panel;
+-                // navigating on tap is the app's job via the listener
+-                .addAction(
+-                    Action
+-                        .Builder(Action.MEDIA_PLAYBACK)
+-                        .setOnClickListener {
+-                            screenManager.popToRoot()
+-                            screenManager.push(NowPlayingCarScreen(carContext))
+-                        }.build(),
+-                ).setHeader(
+-                    Header
+-                        .Builder()
+-                        .setStartHeaderAction(Action.BACK)
+-                        .setTitle(screenTitle)
+-                        .build(),
+-                )
+-        if (loaded == null) {
+-            return templateBuilder.setLoading(true).build()
+-        }
+-        val nowPlayingId = handler.nowPlaying.value?.mediaId
+-        val itemListBuilder =
+-            ItemList
+-                .Builder()
+-                .setNoItemsMessage("Nothing to show")
+-        loaded.take(carContext.listContentLimit()).forEach { item ->
+-            val browsable = item.mediaMetadata.isBrowsable == true
+-            // Browse media ids are paths ("song/{videoId}"); nowPlaying uses the bare videoId
+-            val isPlaying = !browsable && item.mediaId.substringAfterLast('/') == nowPlayingId
+-            itemListBuilder.addItem(
+-                carContext.mediaRow(item, artwork[item.mediaId], isPlaying) {
+-                    if (browsable) {
+-                        val title = item.mediaMetadata.title?.toString().orEmpty().ifBlank { item.mediaId }
+-                        screenManager.push(MediaListCarScreen(carContext, browserProvider, item.mediaId, title))
+-                    } else {
+-                        playViaBrowser(carContext, browserProvider(), item, TAG)
+-                        // Land back on the playback screen, matching the classic surface
+-                        screenManager.popToRoot()
+-                        screenManager.push(NowPlayingCarScreen(carContext))
+-                    }
+-                },
+-            )
+-        }
+-        return templateBuilder.setSingleList(itemListBuilder.build()).build()
+-    }
+-
+-    private companion object {
+-        private const val TAG = "MediaListCarScreen"
+-    }
+-}
+diff --git a/media/media3/src/main/java/com/maxrave/media3/carapp/NowPlayingCarScreen.kt b/media/media3/src/main/java/com/maxrave/media3/carapp/NowPlayingCarScreen.kt
+deleted file mode 100644
+index 0c7e630..0000000
+--- a/media/media3/src/main/java/com/maxrave/media3/carapp/NowPlayingCarScreen.kt
++++ /dev/null
+@@ -1,76 +0,0 @@
+-package com.maxrave.media3.carapp
+-
+-import androidx.car.app.CarContext
+-import androidx.car.app.Screen
+-import androidx.car.app.media.model.MediaPlaybackTemplate
+-import androidx.car.app.model.Action
+-import androidx.car.app.model.CarIcon
+-import androidx.car.app.model.Header
+-import androidx.car.app.model.Template
+-import androidx.core.graphics.drawable.IconCompat
+-import androidx.lifecycle.DefaultLifecycleObserver
+-import androidx.lifecycle.LifecycleOwner
+-import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+-import com.maxrave.media3.R
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.SupervisorJob
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.launch
+-import org.koin.core.component.KoinComponent
+-import org.koin.core.component.inject
+-
+-/**
+- * Now-playing screen for Android Auto. The host renders artwork, seek bar and
+- * transport controls from the MediaSession token registered by
+- * [SimpMusicCarSession]; the app only owns the header — queue name as title
+- * plus a queue button, which the classic media surface never allowed us to
+- * customize.
+- */
+-internal class NowPlayingCarScreen(
+-    carContext: CarContext,
+-) : Screen(carContext),
+-    KoinComponent {
+-    private val handler: MediaPlayerHandler by inject()
+-    private val screenScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+-
+-    init {
+-        lifecycle.addObserver(
+-            object : DefaultLifecycleObserver {
+-                override fun onDestroy(owner: LifecycleOwner) {
+-                    screenScope.cancel()
+-                }
+-            },
+-        )
+-        screenScope.launch {
+-            handler.queueData.collect { invalidate() }
+-        }
+-    }
+-
+-    override fun onGetTemplate(): Template {
+-        val queueTitle =
+-            handler.queueData.value
+-                ?.data
+-                ?.playlistName
+-                ?.takeIf { it.isNotBlank() }
+-        return MediaPlaybackTemplate
+-            .Builder()
+-            .setHeader(
+-                Header
+-                    .Builder()
+-                    .setTitle(queueTitle ?: "Queue")
+-                    .addEndHeaderAction(
+-                        Action
+-                            .Builder()
+-                            .setIcon(
+-                                CarIcon
+-                                    .Builder(
+-                                        IconCompat.createWithResource(carContext, R.drawable.ic_car_queue_music),
+-                                    ).build(),
+-                            ).setOnClickListener {
+-                                screenManager.push(QueueCarScreen(carContext))
+-                            }.build(),
+-                    ).build(),
+-            ).build()
+-    }
+-}
+\ No newline at end of file
+diff --git a/media/media3/src/main/java/com/maxrave/media3/carapp/QueueCarScreen.kt b/media/media3/src/main/java/com/maxrave/media3/carapp/QueueCarScreen.kt
+deleted file mode 100644
+index 157db1d..0000000
+--- a/media/media3/src/main/java/com/maxrave/media3/carapp/QueueCarScreen.kt
++++ /dev/null
+@@ -1,107 +0,0 @@
+-package com.maxrave.media3.carapp
+-
+-import androidx.car.app.CarContext
+-import androidx.car.app.Screen
+-import androidx.car.app.model.Action
+-import androidx.car.app.model.Header
+-import androidx.car.app.model.ItemList
+-import androidx.car.app.model.ListTemplate
+-import androidx.car.app.model.Row
+-import androidx.car.app.model.Template
+-import androidx.lifecycle.DefaultLifecycleObserver
+-import androidx.lifecycle.LifecycleOwner
+-import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.SupervisorJob
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.launch
+-import org.koin.core.component.KoinComponent
+-import org.koin.core.component.inject
+-
+-/**
+- * Queue screen backed directly by [MediaPlayerHandler.queueData] instead of
+- * the player timeline — the dual-player crossfade adapter only ever exposes a
+- * single item to the session, so the host's built-in queue cannot show the
+- * real queue.
+- */
+-internal class QueueCarScreen(
+-    carContext: CarContext,
+-) : Screen(carContext),
+-    KoinComponent {
+-    private val handler: MediaPlayerHandler by inject()
+-    private val screenScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+-
+-    init {
+-        lifecycle.addObserver(
+-            object : DefaultLifecycleObserver {
+-                override fun onDestroy(owner: LifecycleOwner) {
+-                    screenScope.cancel()
+-                }
+-            },
+-        )
+-        screenScope.launch {
+-            handler.queueData.collect { invalidate() }
+-        }
+-        screenScope.launch {
+-            handler.nowPlaying.collect { invalidate() }
+-        }
+-    }
+-
+-    override fun onGetTemplate(): Template {
+-        val queue = handler.queueData.value?.data
+-        val tracks = queue?.listTracks.orEmpty()
+-        val nowPlayingId = handler.nowPlaying.value?.mediaId
+-        val maxRows = carContext.listContentLimit()
+-
+-        val currentIndex = tracks.indexOfFirst { it.videoId == nowPlayingId }.coerceAtLeast(0)
+-        // Window the list around the playing track when the queue exceeds the host row limit
+-        val start = if (tracks.size <= maxRows) 0 else minOf(currentIndex, tracks.size - maxRows)
+-        val visibleTracks = tracks.subList(start, minOf(tracks.size, start + maxRows))
+-
+-        val itemListBuilder =
+-            ItemList
+-                .Builder()
+-                .setNoItemsMessage("Queue is empty")
+-        visibleTracks.forEachIndexed { offset, track ->
+-            val index = start + offset
+-            val isPlaying = index == currentIndex && track.videoId == nowPlayingId
+-            itemListBuilder.addItem(
+-                Row
+-                    .Builder()
+-                    .setTitle(track.title)
+-                    .apply {
+-                        val artists = track.artists?.joinToString(", ") { it.name }.orEmpty()
+-                        if (isPlaying) {
+-                            addText(carContext.nowPlayingText(artists))
+-                        } else if (artists.isNotBlank()) {
+-                            addText(artists)
+-                        }
+-                    }.setOnClickListener {
+-                        handler.playMediaItemInMediaSource(index)
+-                    }.build(),
+-            )
+-        }
+-
+-        return ListTemplate
+-            .Builder()
+-            // Standard identity so the host draws the equalizer panel;
+-            // navigating on tap is the app's job via the listener
+-            .addAction(
+-                Action
+-                    .Builder(Action.MEDIA_PLAYBACK)
+-                    .setOnClickListener {
+-                        // The queue is always pushed from the playback screen
+-                        screenManager.pop()
+-                    }.build(),
+-            )
+-            .setHeader(
+-                Header
+-                    .Builder()
+-                    .setStartHeaderAction(Action.BACK)
+-                    .setTitle(queue?.playlistName?.takeIf { it.isNotBlank() } ?: "Queue")
+-                    .build(),
+-            ).setSingleList(itemListBuilder.build())
+-            .build()
+-    }
+-}
+diff --git a/media/media3/src/main/java/com/maxrave/media3/carapp/SearchCarScreen.kt b/media/media3/src/main/java/com/maxrave/media3/carapp/SearchCarScreen.kt
+deleted file mode 100644
+index bee43ad..0000000
+--- a/media/media3/src/main/java/com/maxrave/media3/carapp/SearchCarScreen.kt
++++ /dev/null
+@@ -1,140 +0,0 @@
+-package com.maxrave.media3.carapp
+-
+-import androidx.car.app.CarContext
+-import androidx.car.app.Screen
+-import androidx.car.app.model.Action
+-import androidx.car.app.model.CarIcon
+-import androidx.car.app.model.ItemList
+-import androidx.car.app.model.SearchTemplate
+-import androidx.car.app.model.Template
+-import androidx.lifecycle.DefaultLifecycleObserver
+-import androidx.lifecycle.LifecycleOwner
+-import androidx.media3.common.MediaItem
+-import androidx.media3.common.util.UnstableApi
+-import androidx.media3.session.MediaBrowser
+-import com.google.common.util.concurrent.ListenableFuture
+-import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+-import com.maxrave.logger.Logger
+-import com.maxrave.media3.utils.CoilBitmapLoader
+-import kotlinx.coroutines.CancellationException
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.Job
+-import kotlinx.coroutines.SupervisorJob
+-import kotlinx.coroutines.cancel
+-import kotlinx.coroutines.guava.await
+-import kotlinx.coroutines.launch
+-import org.koin.core.component.KoinComponent
+-import org.koin.core.component.inject
+-
+-/**
+- * Search screen for the Android Auto templated surface, backed by the same
+- * [com.maxrave.media3.service.callback.SimpleMediaSessionCallback] search
+- * pipeline the classic voice/browse search used — MediaBrowser.search()
+- * triggers onSearch, then getSearchResult() returns the collected tracks.
+- * Searching starts on submit only: every query hits the YouTube scraper.
+- */
+-@UnstableApi
+-internal class SearchCarScreen(
+-    carContext: CarContext,
+-    private val browserProvider: () -> ListenableFuture<MediaBrowser>,
+-) : Screen(carContext),
+-    KoinComponent {
+-    private val handler: MediaPlayerHandler by inject()
+-    private val screenScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+-    private val bitmapLoader = CoilBitmapLoader(carContext, screenScope)
+-
+-    // null = nothing searched yet; empty = search finished without results
+-    private var results: List<MediaItem>? = null
+-    private var searching = false
+-    private var searchJob: Job? = null
+-    private val artwork = mutableMapOf<String, CarIcon>()
+-
+-    init {
+-        lifecycle.addObserver(
+-            object : DefaultLifecycleObserver {
+-                override fun onDestroy(owner: LifecycleOwner) {
+-                    screenScope.cancel()
+-                }
+-            },
+-        )
+-        screenScope.launch {
+-            handler.nowPlaying.collect { invalidate() }
+-        }
+-    }
+-
+-    override fun onGetTemplate(): Template {
+-        val builder =
+-            SearchTemplate
+-                .Builder(
+-                    object : SearchTemplate.SearchCallback {
+-                        override fun onSearchTextChanged(searchText: String) {
+-                            // Intentionally empty — searching only on submit
+-                        }
+-
+-                        override fun onSearchSubmitted(searchText: String) {
+-                            submitSearch(searchText)
+-                        }
+-                    },
+-                ).setHeaderAction(Action.BACK)
+-                .setSearchHint("Search songs")
+-                .setShowKeyboardByDefault(results == null && !searching)
+-        if (searching) {
+-            return builder.setLoading(true).build()
+-        }
+-        results?.let { items ->
+-            val nowPlayingId = handler.nowPlaying.value?.mediaId
+-            val itemListBuilder = ItemList.Builder().setNoItemsMessage("No results")
+-            items.take(carContext.listContentLimit()).forEach { item ->
+-                val isPlaying = item.mediaId.substringAfterLast('/') == nowPlayingId
+-                itemListBuilder.addItem(
+-                    carContext.mediaRow(item, artwork[item.mediaId], isPlaying) {
+-                        playViaBrowser(carContext, browserProvider(), item, TAG)
+-                        // Land back on the playback screen, matching the classic surface
+-                        screenManager.popToRoot()
+-                        screenManager.push(NowPlayingCarScreen(carContext))
+-                    },
+-                )
+-            }
+-            builder.setItemList(itemListBuilder.build())
+-        }
+-        return builder.build()
+-    }
+-
+-    private fun submitSearch(query: String) {
+-        if (query.isBlank()) return
+-        searching = true
+-        invalidate()
+-        searchJob?.cancel()
+-        searchJob =
+-            screenScope.launch {
+-                val items =
+-                    try {
+-                        val browser = browserProvider().await()
+-                        browser.search(query, null).await()
+-                        browser
+-                            .getSearchResult(query, 0, Int.MAX_VALUE, null)
+-                            .await()
+-                            .value
+-                            ?.toList()
+-                            ?: emptyList()
+-                    } catch (e: CancellationException) {
+-                        // Rethrow so a superseded search can't clobber newer results
+-                        throw e
+-                    } catch (e: Exception) {
+-                        Logger.e(TAG, "search($query) failed: ${e.message}")
+-                        emptyList()
+-                    }
+-                searching = false
+-                results = items
+-                invalidate()
+-                loadArtworkInto(screenScope, bitmapLoader, items, carContext.listContentLimit(), artwork, TAG) {
+-                    invalidate()
+-                }
+-            }
+-    }
+-
+-    private companion object {
+-        private const val TAG = "SearchCarScreen"
+-    }
+-}
+diff --git a/media/media3/src/main/java/com/maxrave/media3/carapp/SimpMusicCarAppService.kt b/media/media3/src/main/java/com/maxrave/media3/carapp/SimpMusicCarAppService.kt
+deleted file mode 100644
+index b734482..0000000
+--- a/media/media3/src/main/java/com/maxrave/media3/carapp/SimpMusicCarAppService.kt
++++ /dev/null
+@@ -1,166 +0,0 @@
+-package com.maxrave.media3.carapp
+-
+-import android.content.ComponentName
+-import android.content.Intent
+-import android.content.pm.ApplicationInfo
+-import android.os.Bundle
+-import android.support.v4.media.session.MediaSessionCompat
+-import androidx.car.app.CarAppService
+-import androidx.car.app.CarContext
+-import androidx.car.app.Screen
+-import androidx.car.app.ScreenManager
+-import androidx.car.app.Session
+-import androidx.car.app.media.MediaPlaybackManager
+-import androidx.car.app.validation.HostValidator
+-import androidx.core.content.ContextCompat
+-import androidx.core.os.BundleCompat
+-import androidx.lifecycle.DefaultLifecycleObserver
+-import androidx.lifecycle.Lifecycle
+-import androidx.lifecycle.LifecycleOwner
+-import androidx.media3.common.util.UnstableApi
+-import androidx.media3.session.MediaBrowser
+-import androidx.media3.session.MediaController
+-import androidx.media3.session.SessionCommand
+-import androidx.media3.session.SessionResult
+-import androidx.media3.session.SessionToken
+-import com.google.common.util.concurrent.ListenableFuture
+-import com.maxrave.common.MEDIA_CUSTOM_COMMAND
+-import com.maxrave.logger.Logger
+-import com.maxrave.media3.service.SimpleMediaService
+-
+-/**
+- * Entry point for the Android Auto templated media experience (Car App
+- * Library). Playback keeps flowing through [SimpleMediaService]'s
+- * MediaSession as before; this service only contributes the template UI
+- * (header + custom queue screen) on top of it.
+- */
+-@UnstableApi
+-internal class SimpMusicCarAppService : CarAppService() {
+-    override fun createHostValidator(): HostValidator =
+-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+-            HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+-        } else {
+-            HostValidator
+-                .Builder(applicationContext)
+-                .addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample)
+-                .build()
+-        }
+-
+-    override fun onCreateSession(): Session = SimpMusicCarSession()
+-}
+-
+-@UnstableApi
+-internal class SimpMusicCarSession : Session() {
+-    private var browserFuture: ListenableFuture<MediaBrowser>? = null
+-
+-    init {
+-        lifecycle.addObserver(
+-            object : DefaultLifecycleObserver {
+-                override fun onCreate(owner: LifecycleOwner) {
+-                    connectAndRegisterPlaybackToken()
+-                }
+-
+-                override fun onDestroy(owner: LifecycleOwner) {
+-                    browserFuture?.let { MediaController.releaseFuture(it) }
+-                    browserFuture = null
+-                }
+-            },
+-        )
+-    }
+-
+-    override fun onCreateScreen(intent: Intent): Screen {
+-        // Library tab root sits under the playback screen so BACK lands on
+-        // browse, matching the classic media surface
+-        carContext.getCarService(ScreenManager::class.java).push(
+-            LibraryTabCarScreen(carContext, ::ensureBrowser),
+-        )
+-        return NowPlayingCarScreen(carContext)
+-    }
+-
+-    override fun onNewIntent(intent: Intent) {
+-        Logger.w(TAG, "onNewIntent action=${intent.action}")
+-        // System intents asking the app to surface its playback screen
+-        if (intent.action == ACTION_SHOW_MEDIA_PLAYBACK || intent.action == ACTION_MEDIA_SHOW_PLAYBACK_VIEW) {
+-            val screenManager = carContext.getCarService(ScreenManager::class.java)
+-            if (screenManager.top !is NowPlayingCarScreen) {
+-                // Pop first: the browse stack may already sit at the host's 5-screen cap
+-                screenManager.popToRoot()
+-                screenManager.push(NowPlayingCarScreen(carContext))
+-            }
+-        }
+-    }
+-
+-    /**
+-     * Media3 handshake from the templated-media-app guide: connecting a
+-     * browser also starts [SimpleMediaService] when needed, then a custom
+-     * session command returns the platform token, which the car host needs
+-     * (compat-wrapped) to render playback state and controls.
+-     */
+-    private fun ensureBrowser(): ListenableFuture<MediaBrowser> =
+-        browserFuture
+-            ?: MediaBrowser
+-                .Builder(
+-                    carContext,
+-                    SessionToken(carContext, ComponentName(carContext, SimpleMediaService::class.java)),
+-                ).setListener(
+-                    object : MediaBrowser.Listener {
+-                        override fun onDisconnected(controller: MediaController) {
+-                            // Media service died mid-drive: rebuild the browser and hand
+-                            // the host a fresh token, else it keeps rendering a stale one
+-                            browserFuture?.let { MediaController.releaseFuture(it) }
+-                            browserFuture = null
+-                            if (lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
+-                                connectAndRegisterPlaybackToken()
+-                            }
+-                        }
+-                    },
+-                ).buildAsync()
+-                .also { browserFuture = it }
+-
+-    private fun connectAndRegisterPlaybackToken() {
+-        val mainExecutor = ContextCompat.getMainExecutor(carContext)
+-        val future = ensureBrowser()
+-        future.addListener({
+-            runCatching {
+-                val browser = future.get()
+-                val resultFuture =
+-                    browser.sendCustomCommand(
+-                        SessionCommand(MEDIA_CUSTOM_COMMAND.GET_PLATFORM_TOKEN, Bundle.EMPTY),
+-                        Bundle.EMPTY,
+-                    )
+-                resultFuture.addListener({
+-                    runCatching {
+-                        val result = resultFuture.get()
+-                        val platformToken =
+-                            BundleCompat.getParcelable(
+-                                result.extras,
+-                                MEDIA_CUSTOM_COMMAND.KEY_PLATFORM_TOKEN,
+-                                android.media.session.MediaSession.Token::class.java,
+-                            )
+-                        if (result.resultCode == SessionResult.RESULT_SUCCESS && platformToken != null) {
+-                            (carContext.getCarService(CarContext.MEDIA_PLAYBACK_SERVICE) as MediaPlaybackManager)
+-                                .registerMediaPlaybackToken(MediaSessionCompat.Token.fromToken(platformToken))
+-                        } else {
+-                            Logger.e(TAG, "Platform token missing from ${MEDIA_CUSTOM_COMMAND.GET_PLATFORM_TOKEN} result")
+-                        }
+-                    }.onFailure {
+-                        Logger.e(TAG, "registerMediaPlaybackToken failed: ${it.message}")
+-                    }
+-                }, mainExecutor)
+-            }.onFailure {
+-                Logger.e(TAG, "MediaBrowser connection failed: ${it.message}")
+-            }
+-        }, mainExecutor)
+-    }
+-
+-    private companion object {
+-        private const val TAG = "SimpMusicCarSession"
+-
+-        // Docs-defined action for templated media apps; no library constant as of car-app 1.9.0-alpha01
+-        private const val ACTION_SHOW_MEDIA_PLAYBACK = "androidx.car.app.media.action.SHOW_MEDIA_PLAYBACK"
+-
+-        // Actual action observed in logcat when the minimized control panel is tapped —
+-        // the (beta) host sends this instead of the documented one
+-        private const val ACTION_MEDIA_SHOW_PLAYBACK_VIEW = "MEDIA_SHOW_PLAYBACK_VIEW"
+-    }
+-}
+\ No newline at end of file
+diff --git a/media/media3/src/main/java/com/maxrave/media3/exoplayer/CrossfadeExoPlayerAdapter.kt b/media/media3/src/main/java/com/maxrave/media3/exoplayer/CrossfadeExoPlayerAdapter.kt
+index 66aee07..5ea0c17 100644
+--- a/media/media3/src/main/java/com/maxrave/media3/exoplayer/CrossfadeExoPlayerAdapter.kt
++++ b/media/media3/src/main/java/com/maxrave/media3/exoplayer/CrossfadeExoPlayerAdapter.kt
+@@ -431,7 +431,7 @@ internal class CrossfadeExoPlayerAdapter(
+             precachedPlayers.values.forEach { it.player.setPreferredAudioDevice(device) }
+         }
+     }
+-    private var precacheEnabled = true
++    private var precacheEnabled = false
+     private val maxPrecacheCount = 2
+     private var precacheJob: Job? = null
+ 
+diff --git a/media/media3/src/main/java/com/maxrave/media3/service/download/DownloadUtils.kt b/media/media3/src/main/java/com/maxrave/media3/service/download/DownloadUtils.kt
+index 90f78fb..ceeb31d 100644
+--- a/media/media3/src/main/java/com/maxrave/media3/service/download/DownloadUtils.kt
++++ b/media/media3/src/main/java/com/maxrave/media3/service/download/DownloadUtils.kt
+@@ -9,7 +9,6 @@ import androidx.media3.datasource.ResolvingDataSource
+ import androidx.media3.datasource.cache.CacheDataSource
+ import androidx.media3.datasource.cache.SimpleCache
+ import androidx.media3.datasource.okhttp.OkHttpDataSource
+-import androidx.media3.exoplayer.dash.manifest.DashManifestParser
+ import androidx.media3.exoplayer.offline.Download
+ import androidx.media3.exoplayer.offline.DownloadManager
+ import androidx.media3.exoplayer.offline.DownloadNotificationHelper
+@@ -43,7 +42,6 @@ import kotlinx.coroutines.flow.update
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.runBlocking
+ import okhttp3.OkHttpClient
+-import java.io.ByteArrayInputStream
+ import java.util.concurrent.Executor
+ 
+ @UnstableApi
+@@ -145,12 +143,6 @@ internal class DownloadUtils(
+                             isVideo = false,
+                         ).lastOrNull()
+                         ?.let {
+-                            if (it.contains("MPD")) {
+-                                DashManifestParser().parse(
+-                                    it.toUri(),
+-                                    ByteArrayInputStream(it.toByteArray()),
+-                                )
+-                            }
+                             dataSpecReturn = dataSpec.withUri(it.toUri())
+                             resolved = true
+                         }

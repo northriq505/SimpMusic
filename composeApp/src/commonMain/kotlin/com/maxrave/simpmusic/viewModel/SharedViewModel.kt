@@ -340,7 +340,7 @@ class SharedViewModel(
             launch { persona.collect { Telemetry.appPersona = it } }
             dataStoreManager
                 .getString(USAGE_STATISTICS_KEY)
-                .map { it != FALSE }
+                .map { it == TRUE }
                 .distinctUntilChanged()
                 .collect { enabled ->
                     Telemetry.enabled = enabled
@@ -1578,6 +1578,8 @@ class SharedViewModel(
         packageName: String,
         signingCerts: List<String>,
     ) {
+        // Debloat fork (com.northriq.simpmusic): our own package/signing, not an unofficial re-sign.
+        if (packageName.startsWith("com.northriq.")) return
         if (packageName !in Config.OFFICIAL_PACKAGE_NAMES) {
             _isOfficialBuild.value = false
             return
@@ -2390,7 +2392,7 @@ class SharedViewModel(
     fun getEnableLiquidGlass() = dataStoreManager.enableLiquidGlass
 
     /** "Scroll long text": on unless the user turned it off, so a fresh install keeps scrolling. */
-    fun getTitleMarquee(): Flow<Boolean> = dataStoreManager.getString(TITLE_MARQUEE_KEY).map { it != DataStoreManager.FALSE }
+    fun getTitleMarquee(): Flow<Boolean> = dataStoreManager.getString(TITLE_MARQUEE_KEY).map { it == DataStoreManager.TRUE }
 
     fun getSystemFont(): Flow<Boolean> = dataStoreManager.getString(SYSTEM_FONT_KEY).map { it == DataStoreManager.TRUE }
 

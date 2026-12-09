@@ -8,13 +8,13 @@ import org.koin.mp.KoinPlatform.getKoin
 
 // One <activity-alias> per icon in androidApp's manifest. The class names are fixed forever: renaming one
 // strands every install that has it enabled.
-private fun AppIconStyle.aliasName(): String =
-    when (this) {
-        AppIconStyle.LIQUID_GLASS -> "com.maxrave.simpmusic.AppIconLiquidGlass"
-        AppIconStyle.OLD_SCHOOL -> "com.maxrave.simpmusic.AppIconOldSchool"
-        AppIconStyle.MINIMALISM_LIGHT -> "com.maxrave.simpmusic.AppIconMinimalismLight"
-        AppIconStyle.MINIMALISM_DARK -> "com.maxrave.simpmusic.AppIconMinimalismDark"
-        AppIconStyle.PIXEL -> "com.maxrave.simpmusic.AppIconPixel"
+private fun AppIconStyle.aliasName(context: Context): String =
+    context.packageName + when (this) {
+        AppIconStyle.LIQUID_GLASS -> ".AppIconLiquidGlass"
+        AppIconStyle.OLD_SCHOOL -> ".AppIconOldSchool"
+        AppIconStyle.MINIMALISM_LIGHT -> ".AppIconMinimalismLight"
+        AppIconStyle.MINIMALISM_DARK -> ".AppIconMinimalismDark"
+        AppIconStyle.PIXEL -> ".AppIconPixel"
     }
 
 actual fun currentAppIcon(): AppIconStyle? {
@@ -22,7 +22,7 @@ actual fun currentAppIcon(): AppIconStyle? {
     val packageManager = context.packageManager
     // An alias never switched is in its manifest state: only LIQUID_GLASS is enabled there.
     return AppIconStyle.entries.firstOrNull { style ->
-        packageManager.getComponentEnabledSetting(ComponentName(context, style.aliasName())) ==
+        packageManager.getComponentEnabledSetting(ComponentName(context, style.aliasName(context))) ==
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED
     } ?: AppIconStyle.LIQUID_GLASS
 }
@@ -32,13 +32,13 @@ actual fun setAppIcon(style: AppIconStyle) {
     val packageManager = context.packageManager
     // Enable the new one first, so the app is never left with no launcher entry.
     packageManager.setComponentEnabledSetting(
-        ComponentName(context, style.aliasName()),
+        ComponentName(context, style.aliasName(context)),
         PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
         PackageManager.DONT_KILL_APP,
     )
     AppIconStyle.entries.filter { it != style }.forEach {
         packageManager.setComponentEnabledSetting(
-            ComponentName(context, it.aliasName()),
+            ComponentName(context, it.aliasName(context)),
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             PackageManager.DONT_KILL_APP,
         )

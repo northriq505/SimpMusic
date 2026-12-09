@@ -149,9 +149,9 @@ class SimpMusicApplication :
                     DiskCache
                         .Builder()
                         .directory(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "image_cache")
-                        .maxSizeBytes(512L * 1024 * 1024)
+                        .maxSizeBytes(64L * 1024 * 1024)
                         .build(),
-                ).crossfade(true)
+                ).crossfade(false)
                 // CrossfadePainter otherwise sizes itself as max(placeholder, image) once and keeps it,
                 // so a square holder over a wide banner leaves the banner zoomed after the fade.
                 .preferEndFirstIntrinsicSize(true)

@@ -192,7 +192,7 @@ fun FullscreenPlayer(
             modifier =
                 Modifier
                     .fillMaxSize(),
-            shouldPip = true,
+            shouldPip = false, // debloat: no PiP
             shouldShowSubtitle = shouldShowSubtitle,
             timelineState = timelineState,
             lyricsData = nowPlayingState.lyricsData?.lyrics,

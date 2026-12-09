@@ -211,22 +211,8 @@ class MainActivity : AppCompatActivity() {
                 ),
         )
         viewModel.checkIsRestoring()
-        val request =
-            PeriodicWorkRequestBuilder<NotifyWork>(
-                12L,
-                TimeUnit.HOURS,
-            ).addTag("Worker Test")
-                .setConstraints(
-                    Constraints
-                        .Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .build(),
-                ).build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "Artist Worker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            request,
-        )
+        // Debloat: no followed-artist periodic notifications; cancel any job from older installs.
+        WorkManager.getInstance(this).cancelUniqueWork("Artist Worker")
         lifecycleScope.launch {
             dataStoreManager.blogNotificationEnabled.collect { enabled ->
                 if (enabled == DataStoreManager.TRUE) {

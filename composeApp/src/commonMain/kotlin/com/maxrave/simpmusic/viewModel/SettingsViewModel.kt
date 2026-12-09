@@ -387,10 +387,10 @@ class SettingsViewModel(
         getUpdateChannel()
         getEnableLiquidGlass()
         viewModelScope.launch {
-            dataStoreManager.getString(TITLE_MARQUEE_KEY).collect { _titleMarquee.value = it != DataStoreManager.FALSE }
+            dataStoreManager.getString(TITLE_MARQUEE_KEY).collect { _titleMarquee.value = it == DataStoreManager.TRUE }
         }
         viewModelScope.launch {
-            dataStoreManager.getString(USAGE_STATISTICS_KEY).collect { _usageStatistics.value = it != DataStoreManager.FALSE }
+            dataStoreManager.getString(USAGE_STATISTICS_KEY).collect { _usageStatistics.value = it == DataStoreManager.TRUE }
         }
         viewModelScope.launch {
             dataStoreManager.getString(SYSTEM_FONT_KEY).collect { _systemFont.value = it == DataStoreManager.TRUE }
